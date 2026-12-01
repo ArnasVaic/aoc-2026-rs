@@ -1,0 +1,24 @@
+# Input
+inputs
+
+# Rust build artifacts
+/target/
+
+# Rust generated files
+**/*.rs.bk
+
+# Environment variables / secrets
+.env
+.env.*
+!.env.example
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS-generated files
+.DS_Store
+Thumbs.db
+desktop.ini
