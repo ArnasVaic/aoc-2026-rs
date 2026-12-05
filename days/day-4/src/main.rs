@@ -13,15 +13,22 @@ enum Color {
 
 fn main() {
     let read_result = std::fs::read_to_string("inputs/day-4.txt");
-    let dbs = match read_result {
-        Ok(input_text) => parse_damaged_barcodes(&input_text),
+
+    let input_text = match read_result {
+        Ok(ref input_text) => input_text,
         Err(error) => panic!("{error}"),
     };
-    let instr_cnt: usize = dbs.iter().map(|b| minimal_instr(&b)).sum();
-    println!("\nDay 4, Part 1: {instr_cnt}");
+
+    let dbs = parse_damaged_barcodes(&input_text);
+    let part1: usize = dbs.iter().map(|b| minimal_instruction(&b)).sum();
+
+    let db = parse_damaged_barcode(&input_text);
+    let part2 = minimal_instruction(&db);
+
+    println!("\nDay 4, Part 1: {part1}, Part 2: {part2}");
 }
 
-fn minimal_instr(damaged_barcode: &Vec<Color>) -> usize {
+fn minimal_instruction(damaged_barcode: &Vec<Color>) -> usize {
     // Few edge cases like:
     // "???" -> 1
     // "<same-letter-n-times>" -> 1
@@ -147,22 +154,27 @@ fn parse_damaged_barcodes(input_text: &str) -> Vec<Vec<Color>> {
         .collect()
 }
 
-fn parse_damaged_barcode(line: &str) -> Vec<Color> {
-    line.trim()
+fn parse_damaged_barcode(input_text: &str) -> Vec<Color> {
+    input_text
+        .trim()
         .split("")
-        .filter(|&s| s != "")
+        .filter(|&s| s != "" && s != "\n")
         .into_iter()
-        .map(|c| match c {
-            "r" => Color::R,
-            "o" => Color::O,
-            "y" => Color::Y,
-            "g" => Color::G,
-            "b" => Color::B,
-            "v" => Color::V,
-            "?" => Color::Wildcard,
-            _ => panic!("Unexpected color '{c}'!"),
-        })
+        .map(parse_color)
         .collect()
+}
+
+fn parse_color(input_text: &str) -> Color {
+    match input_text {
+        "r" => Color::R,
+        "o" => Color::O,
+        "y" => Color::Y,
+        "g" => Color::G,
+        "b" => Color::B,
+        "v" => Color::V,
+        "?" => Color::Wildcard,
+        _ => panic!("Unexpected color '{input_text}'!"),
+    }
 }
 
 #[cfg(test)]
@@ -193,6 +205,6 @@ mod tests {
         let mut scratch = vec![Color::Wildcard; 3];
 
         assert!(!conflicts(&db, 2, &mut scratch));
-        assert_eq!(minimal_instr(&db), 2);
+        assert_eq!(minimal_instruction(&db), 2);
     }
 }
