@@ -1,6 +1,7 @@
 use core::fmt;
 use std::{collections::HashSet, ops::Div};
 
+use log::info;
 use nom::{
     IResult, Parser,
     branch::alt,
@@ -12,7 +13,8 @@ use nom::{
 };
 
 fn main() {
-    let read_result = std::fs::read_to_string("inputs/day-4.txt");
+    env_logger::init();
+    let read_result = std::fs::read_to_string("inputs/day-5.txt");
     let input = read_result.unwrap();
 
     let buttons = match parse_buttons.parse(&input) {
@@ -21,37 +23,73 @@ fn main() {
         _ => panic!("Incomplete or idk."),
     };
 
-    // println!("{:?}", buttons);
+    info!("{:?}", buttons);
 
-    let possible_values = possible_3_button_counters(&buttons);
-    // println!("{:?}", possible_values);
+    let ptv = possible_triple_values(&buttons);
 
-    let p1: u32 = possible_values.iter().sum();
-    println!("Day 5, Part 1: {p1}");
+    let pv = possible_values(&buttons);
+
+    let p1: u32 = ptv.iter().sum();
+    let p2: u32 = pv.iter().sum();
+    println!("Day 5, Part 1: {p1}, Part 2: {p2}");
 }
 
-fn possible_3_button_counters(buttons: &[Button]) -> HashSet<u32> {
+fn possible_values(buttons: &[Button]) -> HashSet<u32> {
     let mut scratch = vec![0; 20];
-    let mut visited = HashSet::new();
+    let mut possible = HashSet::new();
+    _possible_values(0, &buttons, &mut possible, &mut scratch);
+    return possible;
+}
+
+fn _possible_values(
+    number: u32,
+    buttons: &[Button],
+    possible: &mut HashSet<u32>,
+    scratch: &mut [u32],
+) {
+    for b in buttons {
+        // Try to apply rules
+        let new_number = b.apply(number, scratch);
+
+        if new_number > 9999 {
+            // Reached value is too big, stop searching
+            continue;
+        }
+
+        if possible.insert(new_number) {
+            // This is a legit new value, investigate further
+            info!("{number} --{b}-> {new_number}");
+            _possible_values(new_number, buttons, possible, scratch);
+        } else {
+            // Already reached this value, no need
+            // to do twice the work.
+            continue;
+        }
+    }
+}
+
+fn possible_triple_values(buttons: &[Button]) -> HashSet<u32> {
+    let mut scratch = vec![0; 20];
+    let mut possible = HashSet::new();
     for b1 in buttons {
         let after_b1 = b1.apply(0, &mut scratch);
-        if visited.insert(after_b1) {
-            // println!("{after_b1}: {b1}")
+        if possible.insert(after_b1) {
+            info!("{after_b1}: {b1}")
         }
         for b2 in buttons {
             let after_b2 = b2.apply(after_b1, &mut scratch);
-            if visited.insert(after_b2) {
-                // println!("{after_b2}: {b1}{b2}")
+            if possible.insert(after_b2) {
+                info!("{after_b2}: {b1}{b2}")
             }
             for b3 in buttons {
                 let after_b3 = b3.apply(after_b2, &mut scratch);
-                if visited.insert(after_b3) {
-                    // println!("{after_b3}: {b1}{b2}{b3}")
+                if possible.insert(after_b3) {
+                    info!("{after_b3}: {b1}{b2}{b3}")
                 }
             }
         }
     }
-    visited
+    possible
 }
 
 #[derive(PartialEq, Eq, Copy, Clone, Debug)]
